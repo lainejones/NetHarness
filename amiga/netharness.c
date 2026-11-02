@@ -1,6 +1,6 @@
 /* netharness.c - TCP test-automation harness (Amiga side)
  *
- * Port of A314TestHarness's amiga/testharness.c from the A314 packet link to
+ * Port of A314Harness's amiga/a314harness.c from the A314 packet link to
  * plain TCP over the resident bsdsocket.library (Roadshow on the A4000).
  * Unlike the A314 version there is no Pi middleman: this program LISTENS on
  * a TCP port and the controlling host connects directly.
@@ -366,7 +366,7 @@ static void send_ack(void)
     send_all(&a, 1);
 }
 
-/* ---- input.device injection (verbatim from A314TestHarness) ------------ */
+/* ---- input.device injection (verbatim from A314Harness) ------------ */
 
 static BOOL input_open(void)
 {
@@ -444,7 +444,7 @@ static void do_mouse_button(UBYTE button, UBYTE down)
 #define RAWKEY_RSHIFT 0x61
 
 /* keymap.library reads ie_Qualifier off EACH event - every RAWKEY event must
- * carry the shift state itself (see A314TestHarness lesson #1). */
+ * carry the shift state itself (see A314Harness lesson #1). */
 static UWORD g_key_qualifier = 0;
 
 static void do_key(UBYTE keycode, UBYTE down)

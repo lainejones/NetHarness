@@ -127,7 +127,7 @@ RAWKEY_RIGHT, RAWKEY_BACKSPACE, RAWKEY_RETURN = 0x4E, 0x41, 0x44
 RAWKEY_RAMIGA = 0x67        # right Amiga = the menu-shortcut qualifier
 
 # Raw Amiga USA keymap (char -> (code, needs_shift)) - ported verbatim from
-# A314TestHarness/pi/testharness.py.
+# A314Harness/pi/a314harness.py.
 KEYMAP = {
     'a': (0x20, False), 'b': (0x35, False), 'c': (0x33, False), 'd': (0x22, False),
     'e': (0x12, False), 'f': (0x23, False), 'g': (0x24, False), 'h': (0x25, False),
