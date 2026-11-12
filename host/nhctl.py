@@ -472,9 +472,15 @@ class NetHarness:
             raise RuntimeError('reload: no ack')
         return self._recv_exactly(1)[0] == 1
 
-    def put_file(self, local_path, amiga_path, timeout=180):
+    def put_file(self, local_path, amiga_path, timeout=None):
+        """timeout None: 180 s, or longer for a large file (put_timeout). The
+        Amiga answers only when everything is on its disk, and serves nobody
+        else meanwhile - a caller that gives up early finds the harness
+        silent until the write is done."""
         with open(local_path, 'rb') as f:
             data = f.read()
+        if timeout is None:
+            timeout = put_timeout(len(data))
         p = amiga_path.encode('latin-1')
         old = self.sock.gettimeout()
         self.sock.settimeout(timeout)
@@ -701,6 +707,13 @@ def probe(host, port, wait=6.0):
             sock.close()
         except OSError:
             pass
+
+
+def put_timeout(size):
+    """Seconds to allow for a PUTFILE of `size` bytes: 180 s, or the time the
+    slowest machine here needs (about 20 KB/s over a serial link) plus a
+    margin, whichever is longer."""
+    return max(180, 60 + size // 20000)
 
 
 def wait_up(host, port, secs=180, quiet=False):
@@ -981,6 +994,12 @@ def _watchdog():
     waiting on its output is never held for good."""
     import os, threading
     limit = (int(sys.argv[sys.argv.index('--timeout') + 1]) + 90) if '--timeout' in sys.argv else 600
+    for cmd in ('PUTFILE', 'UPDATE'):       # an upload takes as long as the file is large
+        if cmd in sys.argv and len(sys.argv) > sys.argv.index(cmd) + 1:
+            try:
+                limit = max(limit, put_timeout(os.path.getsize(sys.argv[sys.argv.index(cmd) + 1])) + 90)
+            except OSError:
+                pass
     t = threading.Timer(limit, lambda: (sys.stderr.write('nhctl: gave up after %d s\n' % limit), os._exit(3)))
     t.daemon = True
     t.start()
