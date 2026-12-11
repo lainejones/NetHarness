@@ -253,6 +253,7 @@ static LONG g_client = -1;          /* accepted client socket, -1 = none */
 static LONG g_listen = -1;          /* listening socket (RELOAD frees it) */
 static WORD g_shutdown = 0;         /* stack is going away: close up and exit */
 static WORD g_stack_lost = 0;       /* 1.13: the stack under us died - start over */
+static WORD g_client_dead = 0;      /* 1.19: a send to the client failed - drop it now */
 
 /* 1.13: errors that mean the TCP/IP stack itself is gone (its core task
  * exited, or it was stopped without telling its clients), not a bad client.
@@ -344,16 +345,30 @@ static WORD wait_writable_s(LONG sock, LONG secs)
     return 0;
 }
 
+/* 1.19: is a new connection waiting on the listening socket? No wait. */
+static BOOL listen_pending(void)
+{
+    struct timeval tv;
+    ULONG readfds;
+
+    if (g_listen < 0 || g_listen > 31) return FALSE;
+    readfds     = 1UL << g_listen;
+    tv.tv_secs  = 0;
+    tv.tv_micro = 0;
+    return WaitSelect(g_listen + 1, &readfds, NULL, NULL, &tv, NULL) > 0;
+}
+
 #define SEND_STALL_SECS 20   /* unwritable this long = client is gone */
+#define CLIENT_YIELD_SECS 5  /* a client silent this long gives way to a new one */
 #define CLIENT_IDLE_SECS 600 /* silent client dropped after this long */
 
 static BOOL send_all(const UBYTE *buf, LONG len)
 {
     while (len > 0) {
         LONG n;
-        if (!wait_writable_s(g_client, SEND_STALL_SECS)) return FALSE;
+        if (!wait_writable_s(g_client, SEND_STALL_SECS)) { g_client_dead = 1; return FALSE; }
         n = send(g_client, (APTR)buf, len, 0);
-        if (n <= 0) return FALSE;
+        if (n <= 0) { g_client_dead = 1; return FALSE; }
         buf += n;
         len -= n;
     }
@@ -2399,6 +2414,7 @@ bring_up:
         }
         nh_log("client connected, fd", g_client);
         cmdbuf_len = 0;
+        g_client_dead = 0;
 
         idle_secs = 0;
         for (;;) {
@@ -2409,6 +2425,16 @@ bring_up:
                 if (w == -2) break;     /* stack gone */
                 if (w < 0) { nh_log("shutdown requested: dropping client", 0); g_shutdown = 1; break; }
                 if (w == 0) {
+                    /* 1.19: a connection the stack reset under us never turns
+                     * readable, and we serve ONE client: the harness was deaf
+                     * for the whole idle limit (A500, PrismNet, 2026-12-11).
+                     * A failed send drops the client at once, and a silent
+                     * client gives way to a new connection. */
+                    if (g_client_dead) { nh_log("send failed: dropping client", 0); break; }
+                    if (idle_secs + 1 >= CLIENT_YIELD_SECS && listen_pending()) {
+                        nh_log("new client waiting: dropping the silent one after s", idle_secs + 1);
+                        break;
+                    }
                     /* idle-client reaper: a controller that died without a
                      * FIN (link drop) would otherwise hold this slot forever
                      * - and the harness serves ONE client at a time */
