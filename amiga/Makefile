@@ -29,16 +29,17 @@ DISTFILE = NetHarness-$(VERSION)
 #   stage/                  the Amiga drawer unpacked, to pack with LhA on an Amiga
 dist: netharness
 	rm -rf ../dist/stage ../dist/$(DISTFILE).zip ../dist/$(DISTFILE)-PC.zip
-	mkdir -p ../dist/stage/NetHarness ../dist/stage-pc/NetHarness-PC/docs
+	mkdir -p ../dist/stage/NetHarness/docs ../dist/stage-pc/NetHarness-PC/docs
 	cp netharness ../dist/stage/NetHarness/netharness
-	cp ../Install ../Install.info ../README.md ../LICENSE ../dist/stage/NetHarness/
+	cp ../Install ../Install.info ../README.md ../CHANGELOG.md ../LICENSE ../dist/stage/NetHarness/
+	cp ../docs/*.md ../docs/nhgui.png ../dist/stage/NetHarness/docs/
 	cp ../host/nhctl.py ../host/nhinspect.py ../dist/stage/NetHarness/
 	@# the drawer's own icon goes BESIDE it, or the unpacked drawer is invisible on Workbench
 	cp ../drawer.info ../dist/stage/NetHarness.info
 	cd ../dist/stage && python3 -m zipfile -c ../$(DISTFILE).zip NetHarness NetHarness.info
 	cp ../host/nhctl.py ../host/nhgui.py ../host/nhgui.cmd ../host/test_nhgui.py ../host/test_dblclick.py ../host/nhmcp.py ../host/nhinspect.py \
-	   ../README.md ../LICENSE ../dist/stage-pc/NetHarness-PC/
-	cp ../docs/nhgui.png ../dist/stage-pc/NetHarness-PC/docs/
+	   ../README.md ../CHANGELOG.md ../LICENSE ../dist/stage-pc/NetHarness-PC/
+	cp ../docs/*.md ../docs/nhgui.png ../dist/stage-pc/NetHarness-PC/docs/
 	cd ../dist/stage-pc && python3 -m zipfile -c ../$(DISTFILE)-PC.zip NetHarness-PC
 	rm -rf ../dist/stage-pc
 
